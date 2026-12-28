@@ -1,4 +1,4 @@
-/* Cache-Cochon, version 2D : décors et objets dans images/, cochons dessinés ici. */
+/* Cache-Cochon, version 2D : décors, objets et cochons dans images/. */
 (async () => {
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -15,42 +15,27 @@ const K = {
   seau: ['Seaux', .54, 0, 1], tong: ['Tongs', .54, 1, 0], coquillage: ['Coquillages', .42, 1, 1], creme: ['Crèmes solaires', .5, 1, 1], glace: ['Glaces', .54, 1, 1], lunettes: ['Lunettes', .54, 0, 0], bouee: ['Bouées', .66, 0, 0],
   crayon: ['Pots à crayons', .52, 0, 1], calculatrice: ['Calculatrices', .5, 1, 1], agrafeuse: ['Agrafeuses', .5, 0, 1], classeur: ['Classeurs', .58, 0, 0], plante: ['Plantes', .54, 0, 1], telephone: ['Téléphones', .52, 0, 0], ciseaux: ['Ciseaux', .54, 1, 0]
 };
+const ECRIT = { reveil: 1, calculatrice: 1, telephone: 1, crayon: 1 }; // chiffres : jamais en miroir
 const GROS = { 'micro-ondes': 1, 'grille-pain': 1, bouee: 1, peluche: 1, coussin: 1 };
 
 /* ================= cochons ================= */
-const TR = '#2a1713';
-const rose = ['#ffd9dc', '#ffb0b9', '#e87f92', '#ff93a5'], pale = ['#fff0ea', '#ffcdc8', '#ea9c9c', '#ffaeb0'], vif = ['#ffc4d3', '#ff91ad', '#d95f83', '#ff7597'], noir = ['#8b7c85', '#5c4d57', '#372a33', '#ff9fb4'], roux = ['#f3bd92', '#cf8656', '#955330', '#f0a688'];
-const f = (c, d, w = 5) => `<path d="${d}" fill="${c}" stroke="${TR}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
-const lum = (d, w = 5, o = .6) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
 const pigs = [
-  { n: 'Gaston', c: rose, t: 'Se prend pour le fermier.', h: f('#e6ab3f', 'M34 48Q100 20 166 48Q160 68 100 64Q40 68 34 48Z') + f('#f6cc62', 'M66 46Q66 8 100 8Q134 8 134 46Q100 56 66 46Z') + f('#e8356d', 'M66 46Q66 38 67 34Q100 44 133 34Q134 40 134 46Q100 56 66 46Z', 4) + lum('M80 26Q84 17 94 16') },
-  { n: 'Truffe', c: pale, t: 'Peint surtout avec le groin.', h: f('#d8354a', 'M46 46Q40 14 92 12Q150 8 152 38Q140 50 108 46Q70 42 46 46Z') + f('#d8354a', 'M94 13Q92 4 99 3', 6) + lum('M64 30Q74 21 90 21') },
-  { n: 'Rosalie', c: vif, t: 'Sent la rose. Enfin, presque.', h: [0, 1, 2, 3, 4].map(i => `<circle cx="${145 + Math.cos(i * 1.257 - .3) * 14}" cy="${44 + Math.sin(i * 1.257 - .3) * 14}" r="11" fill="#fff" stroke="${TR}" stroke-width="4"/>`).join('') + `<circle cx="145" cy="44" r="9" fill="#ffc531" stroke="${TR}" stroke-width="3.500"/>` },
-  { n: 'Capitaine', c: rose, t: "A peur de l'eau, ne le dites pas.", h: f('#fff8ee', 'M48 30Q50 4 100 4Q150 4 152 30Q140 40 100 38Q60 40 48 30Z') + f('#27518f', 'M58 34Q100 42 142 34L142 48Q100 56 58 48Z') + f('#1b2f52', 'M66 50Q100 72 134 50Q100 58 66 50Z') + f('#ffc531', 'M94 36h12v10h-12z', 3) + lum('M66 20Q76 12 90 12') },
-  { n: 'Pirouette', c: pale, t: 'Danse dès que personne ne regarde.', h: f('#9a62d8', 'M100 36Q70 6 56 20Q50 40 62 56Q80 54 100 36Z') + f('#9a62d8', 'M100 36Q130 6 144 20Q150 40 138 56Q120 54 100 36Z') + f('#7a43b8', 'M89 28Q100 22 111 28Q115 38 109 46Q100 50 91 46Q85 38 89 28Z') + lum('M64 28Q68 22 76 24') },
-  { n: 'Patapouf', c: vif, t: 'Frileux même en plein août.', b: f('#2b9aa8', 'M46 128Q100 156 154 128Q160 142 150 150Q100 172 50 150Q40 142 46 128Z') + f('#2b9aa8', 'M126 150L148 146L154 184L134 188Z') + lum('M60 142Q84 154 106 154', 5, .4) },
-  { n: 'Réglisse', c: noir, t: 'Championne de cache-cache de nuit.' },
-  { n: 'Margot', c: rose, t: 'Exige des épluchures royales.', h: f('#ffc531', 'M62 48L56 10L80 28L100 4L120 28L144 10L138 48Q100 58 62 48Z') + '<circle cx="100" cy="38" r="6" fill="#e8356d"/><circle cx="78" cy="38" r="4" fill="#2b9aa8"/><circle cx="122" cy="38" r="4" fill="#2b9aa8"/>' + lum('M66 22L70 34') },
-  { n: 'Toquet', c: pale, t: 'Goûte tout. Vraiment tout.', h: f('#fffaf2', 'M64 40Q36 34 46 14Q58 0 76 8Q100 -8 124 8Q144 0 154 14Q162 34 136 40Z') + f('#f0e6da', 'M66 34Q100 42 134 34L134 52Q100 60 66 52Z') },
-  { n: 'Plouf', c: vif, t: 'Fait des longueurs dans l\'évier.', y: 1, h: f('#ff9b21', 'M164 104V26Q164 14 154 16', 9).replace('fill="#ff9b21"', 'fill="none"') + `<path d="M164 104V26Q164 16 155 17" fill="none" stroke="#ff9b21" stroke-width="5"/>` + f('#1c8bbd', 'M46 58Q100 46 154 58Q162 78 150 94Q124 100 112 90Q100 82 88 90Q76 100 50 94Q38 78 46 58Z') + `<path d="M56 65Q100 56 144 65Q149 78 142 87Q124 90 114 81Q100 73 86 81Q76 90 58 87Q51 78 56 65Z" fill="#a8e6f7" opacity=".55"/>` + lum('M62 70L72 67') },
-  { n: 'Moustache', c: rose, t: 'Mène sa petite enquête.', a: f('#6b3a22', 'M100 122Q84 114 70 126Q58 132 50 124Q54 144 76 142Q94 140 100 128Q106 140 124 142Q146 144 150 124Q142 132 130 126Q116 114 100 122Z', 4) + `<g fill="#ffffff40" stroke="${TR}" stroke-width="5"><circle cx="72" cy="78" r="19"/><circle cx="128" cy="78" r="19"/><path d="M91 76Q100 70 109 76" fill="none"/></g>` },
-  { n: 'Biscotte', c: roux, t: 'Pirate de la réserve à maïs.', h: f('#e8356d', 'M38 62Q42 16 100 16Q158 16 162 62Q100 34 38 62Z') + f('#e8356d', 'M158 54Q184 44 182 62Q180 72 162 64Q182 78 170 86Q160 84 156 62Z', 4) + '<g fill="#fff"><circle cx="72" cy="36" r="4"/><circle cx="100" cy="27" r="4"/><circle cx="128" cy="36" r="4"/></g>' }
+  { n: 'Gaston', t: 'Se prend pour le fermier.' },
+  { n: 'Truffe', t: 'Peint surtout avec le groin.' },
+  { n: 'Rosalie', t: 'Sent la rose. Enfin, presque.' },
+  { n: 'Capitaine', t: "A peur de l'eau, ne le dites pas." },
+  { n: 'Pirouette', t: 'Danse dès que personne ne regarde.' },
+  { n: 'Patapouf', t: 'Frileux même en plein août.' },
+  { n: 'Réglisse', t: 'Championne de cache-cache de nuit.' },
+  { n: 'Margot', t: 'Exige des épluchures royales.' },
+  { n: 'Toquet', t: 'Goûte tout. Vraiment tout.' },
+  { n: 'Plouf', t: 'Fait des longueurs dans l\'évier.' },
+  { n: 'Moustache', t: 'Mène sa petite enquête.' },
+  { n: 'Biscotte', t: 'Pirate de la réserve à maïs.' }
 ];
-const svgPig = p => { const [l, m, s, g] = p.c; return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="-4 -6 208 208"><defs><radialGradient id="a" cx=".35" cy=".25" r=".85"><stop offset="0" stop-color="${l}"/><stop offset=".5" stop-color="${m}"/><stop offset="1" stop-color="${s}"/></radialGradient><radialGradient id="b" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="${m}"/><stop offset="1" stop-color="${g}"/></radialGradient></defs>
-${f('none', 'M156 160Q176 162 176 148Q176 138 168 142Q162 150 180 156', 8)}<path d="M156 160Q176 162 176 148Q176 138 168 142Q162 150 180 156" fill="none" stroke="${s}" stroke-width="3.500" stroke-linecap="round"/>
-${f('url(#a)', 'M46 152Q46 112 100 112Q154 112 154 152Q156 194 100 194Q44 194 46 152Z')}
-${f('url(#a)', 'M44 178Q46 162 62 164Q78 166 76 182Q74 196 58 195Q42 194 44 178Z')}${f('url(#a)', 'M156 178Q154 162 138 164Q122 166 124 182Q126 196 142 195Q158 194 156 178Z')}
-${f('url(#a)', 'M82 156Q80 194 86 195H96Q100 194 99 172Q100 194 104 195H114Q120 194 118 156', 4.5)}<path d="M84 158Q100 170 116 158L114 150H86Z" fill="${m}"/>
-${f('url(#a)', 'M38 74Q14 50 28 22Q58 22 70 44Z')}${f('url(#a)', 'M162 74Q186 50 172 22Q142 22 130 44Z')}<path d="M42 62Q28 46 34 32Q50 34 58 46Z" fill="${g}"/><path d="M158 62Q172 46 166 32Q150 34 142 46Z" fill="${g}"/>
-${f('url(#a)', 'M32 90Q32 34 100 34Q168 34 168 90Q168 142 100 142Q32 142 32 90Z')}
-${lum('M50 74Q56 54 76 47', 7, .55)}<ellipse cx="50" cy="106" rx="11" ry="7" fill="${g}" opacity=".7"/><ellipse cx="150" cy="106" rx="11" ry="7" fill="${g}" opacity=".7"/>
-<ellipse cx="72" cy="80" rx="9.500" ry="12" fill="${TR}"/><ellipse cx="128" cy="80" rx="9.500" ry="12" fill="${TR}"/><circle cx="69" cy="75" r="4" fill="#fff"/><circle cx="125" cy="75" r="4" fill="#fff"/><circle cx="75" cy="85" r="2" fill="#fff"/><circle cx="131" cy="85" r="2" fill="#fff"/>
-${p.b || ''}${f('url(#b)', 'M72 106Q72 90 100 90Q128 90 128 106Q128 124 100 124Q72 124 72 106Z')}<ellipse cx="89" cy="107" rx="5" ry="7" fill="${TR}"/><ellipse cx="111" cy="107" rx="5" ry="7" fill="${TR}"/>${lum('M82 97Q88 94 95 94', 3)}${p.a ? '' : `<path d="M90 131Q100 137 110 131" fill="none" stroke="${TR}" stroke-width="4" stroke-linecap="round"/>`}${p.a || ''}${p.h || ''}</svg>`; };
 
-/* ================= images ================= */
-const pigIcon = pigs.map(p => 'data:image/svg+xml,' + encodeURIComponent(svgPig(p)));
 /* ================= images, chargées famille par famille ================= */
-const IMG = window.IMG, FAM = Object.keys(K), spr = {}, enRoute = {};
+const IMG = window.IMG, pigIcon = IMG.cochons, FAM = Object.keys(K), spr = {}, enRoute = {};
 const paresse = f => { const o = {}; for (const n of FAM) { let v; Object.defineProperty(o, n, { get: () => v ||= f(n) }); } return o; };
 const script = n => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = `images/${n}.js`; s.onload = ok; s.onerror = () => { s.remove(); ko(Error(n)); }; document.head.append(s); });
 const essai = async n => { for (let k = 0; ; k++) try { return await script(n); } catch (e) { if (k === 3) { delete enRoute[n]; throw e; } await new Promise(r => setTimeout(r, 300 * 2 ** k)); } };
@@ -58,7 +43,7 @@ const chercher = n => IMG[n] ? Promise.resolve() : enRoute[n] ||= essai(n);
 const famille = async n => { if (spr[n]) return; await chercher(n); spr[n] = await Promise.all(IMG[n].map(image)); };
 const pigImg = await Promise.all(pigIcon.map(image)); let fond = null, lieu = null;
 const W = 1781, H = 1480, TOP = 240, M = 22; // TOP : rien à ramasser au-dessus de cette ligne, c'est la place des bacs // décor en pixels, marge pour l'ombre
-const ombre = img => { const c = canvas(img.width + M * 2, img.height + M * 2), g = c.getContext('2d'); g.shadowColor = 'rgba(50,20,10,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.drawImage(img, M, M, img.width, img.height); return c; };
+const ombre = img => { const c = canvas(img.width + M * 2, img.height + M * 2), g = c.getContext('2d'); g.shadowColor = 'rgba(50,20,10,.5)'; g.shadowBlur = 20; g.shadowOffsetY = 7; g.drawImage(img, M, M, img.width, img.height); return c; };
 const cuit = paresse(n => spr[n].map(ombre)), pigCuit = pigImg.map(ombre);
 
 // petites vignettes pour les bacs et le plateau : bien plus légères que les grandes images
@@ -109,8 +94,9 @@ const croise = (a, b) => a.mx < b.mx + b.mw && b.mx < a.mx + a.mw && a.my < b.my
 // part visible de o, et liste de ce qui le recouvre
 const calcul = o => { const vu = new Uint8Array(o.m), par = []; for (const b of all) { if (b.z <= o.z || b === o || !croise(o, b)) continue; let c = 0; const x0 = Math.max(o.mx, b.mx), x1 = Math.min(o.mx + o.mw, b.mx + b.mw), y0 = Math.max(o.my, b.my), y1 = Math.min(o.my + o.mh, b.my + b.mh); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y - o.my) * o.mw + x - o.mx; if (o.m[i] && b.m[(y - b.my) * b.mw + x - b.mx]) { c++; vu[i] = 0; } } if (c > o.n * .012) par.push(b); } let v = 0; for (const x of vu) v += x; o.vis = o.n ? v / o.n : 0; o.above = o.vis < LIBRE ? par : []; };
 const poser = o => { all.push(o); all.sort((a, b) => a.z - b.z); };
-const objet = (id, n, v, r) => ({ id, f: n, v, img: cuit[n][v], mir: r() < .5, r1: r(), r2: r(), w: 0, gone: false, above: [] });
-const mettre = (o, x, y, z, pose) => { o.x = x; o.y = y; o.z = z; o.s = K[o.f][1] * prof(y); o.a = pose ? (o.r1 - .5) * .08 : K[o.f][2] && o.r2 < .4 ? (o.r1 < .5 ? -1 : 1) * (1.2 + o.r2) : (o.r1 - .5) * .9 * pente; masque(o); poser(o); };
+const objet = (id, n, v, r) => ({ id, f: n, v, img: cuit[n][v], mir: r() < .5 && !ECRIT[n], r1: r(), r2: r(), w: 0, gone: false, above: [] });
+const ech = o => K[o.f][1] / 1.5; // les images font 384 pixels, l'échelle est donnée pour 256
+const mettre = (o, x, y, z, pose) => { o.x = x; o.y = y; o.z = z; o.s = ech(o) * prof(y); o.a = pose ? (o.r1 - .5) * .08 : K[o.f][2] && o.r2 < .4 ? (o.r1 < .5 ? -1 : 1) * (1.2 + o.r2) : (o.r1 - .5) * .9 * pente; masque(o); poser(o); };
 const shuf = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const famDe = (l, seed) => shuf(NIV[l].b.fam, rng(seed ^ 0x5bd1)).slice(0, NIV[l].fam);
 // charge le décor et les familles d'un niveau
@@ -122,7 +108,7 @@ const buildRoom = (l, seed) => { const d = NIV[l], r = rng(seed); items = []; ho
   who.forEach((n, i) => { const h = i < d.tas ? { x: tas[i][0], y: tas[i][1], k: 104, r: (r() - .5) * .5, t: ['Un des tas par terre respire doucement. Range, tu verras.', 'Sous un tas, ça ronfle.', 'Il s\'est fait ensevelir sous le bazar.'][i] } : { ...spots[i - d.tas], x: spots[i - d.tas].x + lieu.dx };
     const o = { pig: 1, n0: n, img: pigCuit[n], x: h.x, y: h.y, a: h.r, s: h.k / 400, t: h.t, nuit: h.nuit, z: i < d.tas ? h.y - 200 : -10, w: 0, gone: false, above: [] }; if (h.clip) o.clip = decale(h.clip); if (h.moins) { o.moins = decale(h.moins); o.moins.rect(-50, -50, 3000, 3000); } masque(o); o.clipd = !!h.clip; hogs.push(o); poser(o); });
   for (const p of hogs.slice(0, d.tas)) for (let k = 0; k < 9; k++) { calcul(p); if (p.vis < .07) break; const o = tire(o => k > 3 || !K[o.f][3]); if (!o) break; const a = k * 2.4 + r(), q = k ? 34 : 0; mettre(o, p.x + Math.cos(a) * q, p.y + 22 + Math.sin(a) * q, p.y + 20 + k * 9); }
-  for (const [x, y, petit] of shuf(lieu.poses, r)) { if (r() < .12) continue; const o = tire(o => (petit ? K[o.f][3] : o.f !== 'poele') && y - (o.img.height - M * 2) * K[o.f][1] * prof(y) > TOP + 14); if (o) mettre(o, x + lieu.dx + (r() - .5) * 10, y + (r() - .5) * 6, y, 1); }
+  for (const [x, y, petit] of shuf(lieu.poses, r)) { if (r() < .12) continue; const o = tire(o => (petit ? K[o.f][3] : o.f !== 'poele') && y - (o.img.height - M * 2) * ech(o) * prof(y) > TOP + 14); if (o) mettre(o, x + lieu.dx + (r() - .5) * 10, y + (r() - .5) * 6, y, 1); }
   for (const o of reste) { let b = null; for (let t = 0; t < 22; t++) { const x = 36 + r() * (W - 72), y = lieu.y0 + r() * (H - 16 - lieu.y0); if (!solLibre(x, y)) continue; let m = 1e9; for (const q of all) m = Math.min(m, Math.hypot(q.cx - x, (q.cy - y + 45) * 1.15)); m += r() * 26; if (!b || m > b.m) b = { m, x, y }; } if (b) mettre(o, b.x, b.y, b.y + (r() - .5) * 110); else mettre(o, 900, 1300, 1300); }
   collect(); wake(); };
 const collect = () => { all = all.filter(o => !o.gone); topZ = Math.max(H, ...all.map(o => o.z)); all.forEach(calcul); tout = true; };
