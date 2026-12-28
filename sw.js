@@ -1,0 +1,6 @@
+// Garde le jeu sur le téléphone pour jouer sans connexion. La version change à chaque mise à jour.
+const V = 'cache-cochon-aac8b6c51c', POLICE = 'cache-cochon-police', CSS = "https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap";
+const police = async () => { const c = await caches.open(POLICE); if (await c.match(CSS)) return; const r = await fetch(CSS), t = await r.clone().text(); await Promise.all([...t.matchAll(/url\((https:[^)]+)\)/g)].map(m => c.add(m[1]))); await c.put(CSS, r); };
+self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(V); await c.addAll(["./", "jeu.js", "images.js", "manifest.webmanifest", "icone-180.png", "icone-192.png", "icone-512.png"].map(u => new Request(u, { cache: 'reload' }))); await police().catch(() => {}); await self.skipWaiting(); })()));
+self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('cache-cochon-') && k !== V && k !== POLICE) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }).then(r => r || fetch(e.request))); });
