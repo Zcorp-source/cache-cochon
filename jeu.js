@@ -1,4 +1,4 @@
-/* Cache-Cochon, version 2D : décor et objets dans images.js, cochons dessinés ici. */
+/* Cache-Cochon, version 2D : décors et objets dans images/, cochons dessinés ici. */
 (async () => {
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -10,9 +10,12 @@ const K = {
   tasse: ['Tasses', .46, 1, 1], saliere: ['Salières', .42, 1, 1], bouteille: ['Bouteilles d\'eau', .5, 1, 1], poele: ['Poêles', .66, 0, 0],
   casserole: ['Casseroles', .6, 0, 0], 'grille-pain': ['Grille-pain', .6, 0, 0], 'micro-ondes': ['Micro-ondes', .76, 0, 0], batteur: ['Batteurs', .64, 0, 0],
   bocal: ['Bocaux', .5, 1, 1], bol: ['Bols', .5, 0, 1], theiere: ['Théières', .54, 0, 0], conserve: ['Conserves', .44, 1, 1],
-  planche: ['Planches à découper', .58, 0, 0], ustensile: ['Ustensiles', .58, 1, 0], fruit: ['Fruits', .38, 1, 1]
+  planche: ['Planches à découper', .58, 0, 0], ustensile: ['Ustensiles', .58, 1, 0], fruit: ['Fruits', .38, 1, 1],
+  livre: ['Livres', .52, 0, 1], coussin: ['Coussins', .6, 0, 0], peluche: ['Peluches', .6, 0, 0], reveil: ['Réveils', .48, 0, 1], lampe: ['Lampes', .6, 1, 0], tshirt: ['T-shirts', .64, 0, 0], chaussure: ['Chaussures', .52, 0, 0], chapeau: ['Chapeaux', .56, 0, 0], ballon: ['Ballons', .5, 0, 0],
+  seau: ['Seaux', .54, 0, 1], tong: ['Tongs', .54, 1, 0], coquillage: ['Coquillages', .42, 1, 1], creme: ['Crèmes solaires', .5, 1, 1], glace: ['Glaces', .54, 1, 1], lunettes: ['Lunettes', .54, 0, 0], bouee: ['Bouées', .66, 0, 0],
+  crayon: ['Pots à crayons', .52, 0, 1], calculatrice: ['Calculatrices', .5, 1, 1], agrafeuse: ['Agrafeuses', .5, 0, 1], classeur: ['Classeurs', .58, 0, 0], plante: ['Plantes', .54, 0, 1], telephone: ['Téléphones', .52, 0, 0], ciseaux: ['Ciseaux', .54, 1, 0]
 };
-const GROS = { 'micro-ondes': 1, 'grille-pain': 1 };
+const GROS = { 'micro-ondes': 1, 'grille-pain': 1, bouee: 1, peluche: 1, coussin: 1 };
 
 /* ================= cochons ================= */
 const TR = '#2a1713';
@@ -46,9 +49,15 @@ ${p.b || ''}${f('url(#b)', 'M72 106Q72 90 100 90Q128 90 128 106Q128 124 100 124Q
 
 /* ================= images ================= */
 const pigIcon = pigs.map(p => 'data:image/svg+xml,' + encodeURIComponent(svgPig(p)));
-const FAM = Object.keys(IMAGES.objets).filter(n => K[n]), spr = {}, paresse = f => { const o = {}; for (const n of FAM) { let v; Object.defineProperty(o, n, { get: () => v ||= f(n) }); } return o; };
-const [fond, pigImg] = await Promise.all([image(IMAGES.fond), Promise.all(pigIcon.map(image)), ...FAM.map(async n => spr[n] = await Promise.all(IMAGES.objets[n].map(image)))]);
-const W = fond.width, H = fond.height, DX = 420, TOP = 240, M = 22; // TOP : rien à ramasser au-dessus de cette ligne, c'est la place des bacs // décor en pixels, marge pour l'ombre
+/* ================= images, chargées famille par famille ================= */
+const IMG = window.IMG, FAM = Object.keys(K), spr = {}, enRoute = {};
+const paresse = f => { const o = {}; for (const n of FAM) { let v; Object.defineProperty(o, n, { get: () => v ||= f(n) }); } return o; };
+const script = n => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = `images/${n}.js`; s.onload = ok; s.onerror = () => { s.remove(); ko(Error(n)); }; document.head.append(s); });
+const essai = async n => { for (let k = 0; ; k++) try { return await script(n); } catch (e) { if (k === 3) { delete enRoute[n]; throw e; } await new Promise(r => setTimeout(r, 300 * 2 ** k)); } };
+const chercher = n => IMG[n] ? Promise.resolve() : enRoute[n] ||= essai(n);
+const famille = async n => { if (spr[n]) return; await chercher(n); spr[n] = await Promise.all(IMG[n].map(image)); };
+const pigImg = await Promise.all(pigIcon.map(image)); let fond = null, lieu = null;
+const W = 1781, H = 1480, TOP = 240, M = 22; // TOP : rien à ramasser au-dessus de cette ligne, c'est la place des bacs // décor en pixels, marge pour l'ombre
 const ombre = img => { const c = canvas(img.width + M * 2, img.height + M * 2), g = c.getContext('2d'); g.shadowColor = 'rgba(50,20,10,.5)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.drawImage(img, M, M, img.width, img.height); return c; };
 const cuit = paresse(n => spr[n].map(ombre)), pigCuit = pigImg.map(ombre);
 
@@ -57,13 +66,16 @@ const vignette = (img, t = 150) => { const k = Math.min(1, t / Math.max(img.widt
 const icon = paresse(n => spr[n].map(i => vignette(i)));
 
 /* ================= niveaux et cachettes ================= */
-const rooms = [
-  { n: 'Petit bazar', fam: 8, tot: 104, np: 6, pente: .4 },
-  { n: 'Grand bazar', fam: 11, tot: 125, np: 8 },
-  { n: 'Bazar géant', fam: 12, tot: 180, np: 10 }
+const BIOMES = [
+  { id: 'chambre', n: 'La chambre', c: '#ef8fa4', fam: ['livre', 'coussin', 'peluche', 'reveil', 'lampe', 'tshirt', 'chaussure', 'chapeau', 'ballon', 'tasse', 'plante'] },
+  { id: 'cuisine', n: 'La cuisine', c: '#e39a4c', fam: ['tasse', 'saliere', 'bouteille', 'poele', 'casserole', 'grille-pain', 'micro-ondes', 'batteur', 'bocal', 'bol', 'theiere', 'conserve', 'planche', 'ustensile', 'fruit'] },
+  { id: 'plage', n: 'La plage', c: '#4fb3cf', fam: ['seau', 'tong', 'coquillage', 'creme', 'glace', 'lunettes', 'bouee', 'ballon', 'chapeau', 'bouteille', 'fruit'] },
+  { id: 'bureau', n: 'Le bureau', c: '#6f94a8', fam: ['crayon', 'calculatrice', 'agrafeuse', 'classeur', 'plante', 'telephone', 'ciseaux', 'livre', 'lampe', 'tasse', 'reveil'] }
 ];
+const PAR = 6; // niveaux par biome
+const NIV = BIOMES.flatMap((b, i) => Array.from({ length: PAR }, (_, k) => ({ b, k, n: `${b.n}, niveau ${k + 1}`, fam: 4 + k, tot: [30, 46, 62, 80, 98, 118][k] + i * 4, np: 3 + k, tas: [1, 1, 2, 2, 3, 3][k], pente: [.4, .5, .6, .7, .8, .9][k] })));
 // x, y (pieds), taille, inclinaison, découpe visible, indice ; « moins » = zone du décor qui passe devant. Repère : l'image d'origine, décalée de DX.
-const HIDES = [
+const CUISINE = [
   { x: 312, y: 366, k: 100, r: 0, clip: 'M259 209 346 190 346 293 259 317Z', t: 'Un voisin curieux regarde par la fenêtre.' },
   { x: 708, y: 672, k: 104, r: .1, clip: 'M652 550 763 577 763 655 652 627Z', nuit: .6, t: 'Il fait chaud là-dedans, et il fait un peu noir.' },
   { x: 172, y: 478, k: 104, r: .22, clip: 'M189 260H420V520H189Z', t: 'Quelqu\'un dépasse derrière le frigo.' },
@@ -81,12 +93,14 @@ const TAS = [[-250, 1140], [80, 1150], [470, 1220], [850, 1150], [1170, 1150], [
 // surfaces : x, y, petit objet seulement
 const POSES = [[232, 498, 1], [500, 432, 0], [588, 452, 0], [702, 452, 1], [765, 478, 0], [838, 458, 1], [908, 520, 1], [382, 738, 1], [448, 712, 1], [520, 772, 0], [592, 728, 1], [452, 782, 1], [324, 816, 1], [640, 838, 1],
   [-140, 460, 1], [-222, 488, 1], [-280, 508, 1], [-140, 615, 1], [-215, 640, 0], [-285, 663, 1], [-140, 768, 1], [-230, 800, 0], [1040, 558, 1], [1110, 580, 0], [1190, 604, 1], [1262, 628, 1]];
-const solLibre = (x, y) => { const i = x - DX; if (x < 30 || x > W - 30 || y > H - 12) return false; return i < 0 ? y > 868 - .34 * (i + 60) : i < 185 ? y > 850 : i < 790 ? y > 1045 : i < 980 ? y > 850 : y > 868 + .31 * (i - 980) + (i > 1230 ? 35 : 0); };
-const decale = d => { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix([1, 0, 0, 1, DX, 0])); return p; };
+const LIEUX = { cuisine: { dx: 420, y0: 850, caches: CUISINE, poses: POSES, libre: x => { const i = x - 420; return i < 0 ? 868 - .34 * (i + 60) : i < 185 ? 850 : i < 790 ? 1045 : i < 980 ? 850 : 868 + .31 * (i - 980) + (i > 1230 ? 35 : 0); } } };
+for (const [n, l] of Object.entries(IMG.lieux)) LIEUX[n] = { ...l, y0: Math.min(...l.sol.map(p => p[1])), libre: x => { const i = Math.max(0, Math.min(l.sol.length - 2, x / 40 | 0)), [a, b] = l.sol.slice(i, i + 2); return Math.max(a[1], b[1]); } };
+const solLibre = (x, y) => x > 30 && x < W - 30 && y < H - 12 && y > lieu.libre(x);
+const decale = d => { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix([1, 0, 0, 1, lieu.dx, 0])); return p; };
 
 /* ================= objets de la pièce ================= */
 let items = [], hogs = [], all = [], topZ = 0, pente = 1;
-const LIBRE = .82, Q = 4, prof = y => .84 + Math.max(0, y - 400) / 1080 * .3;
+const LIBRE = .96, Q = 4, prof = y => .84 + Math.max(0, y - 400) / 1080 * .3;
 // masque basse définition : sert aux touches et à savoir ce qui est recouvert
 const masque = o => { const s = o.s, w = o.img.width * s, h = o.img.height * s, c = Math.abs(Math.cos(o.a)), n = Math.abs(Math.sin(o.a)), bw = w * c + h * n, bh = w * n + h * c; o.bh = bh - M * 2 * s; o.cx = o.x; o.cy = o.y - o.bh / 2;
   o.mx = Math.floor((o.cx - bw / 2) / Q); o.my = Math.floor((o.cy - bh / 2) / Q); o.mw = Math.ceil(bw / Q) + 2; o.mh = Math.ceil(bh / Q) + 2; const g = canvas(o.mw, o.mh).getContext('2d', { willReadFrequently: true }); g.setTransform(1 / Q, 0, 0, 1 / Q, -o.mx, -o.my); peindre(g, { ...o, nuit: 0 }); const d = g.getImageData(0, 0, o.mw, o.mh).data; o.m = new Uint8Array(o.mw * o.mh); o.n = 0; for (let i = 0; i < o.m.length; i++) if (d[i * 4 + 3] > 150) { o.m[i] = 1; o.n++; } };
@@ -98,15 +112,18 @@ const poser = o => { all.push(o); all.sort((a, b) => a.z - b.z); };
 const objet = (id, n, v, r) => ({ id, f: n, v, img: cuit[n][v], mir: r() < .5, r1: r(), r2: r(), w: 0, gone: false, above: [] });
 const mettre = (o, x, y, z, pose) => { o.x = x; o.y = y; o.z = z; o.s = K[o.f][1] * prof(y); o.a = pose ? (o.r1 - .5) * .08 : K[o.f][2] && o.r2 < .4 ? (o.r1 < .5 ? -1 : 1) * (1.2 + o.r2) : (o.r1 - .5) * .9 * pente; masque(o); poser(o); };
 const shuf = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const buildRoom = (l, seed) => { const d = rooms[l], r = rng(seed); items = []; hogs = []; all = []; pente = d.pente || 1;
-  const fam = shuf(FAM, r).slice(0, d.fam), base = d.tot / fam.reduce((s, n) => s + (GROS[n] ? .6 : 1), 0); d.hot = fam; let id = 0; for (const n of fam) { let q = Math.max(4, Math.round(base * (GROS[n] ? .6 : 1) + (r() - .5) * 3)); if (q === 7) q = 8; for (let i = 0; i < q; i++) items.push(objet(id++, n, i % cuit[n].length, r)); }
-  const who = shuf(pigs.map((_, i) => i), r).slice(0, d.np), spots = shuf(HIDES, r), tas = shuf(TAS, r).map(([x, y]) => [x + DX, y]), reste = shuf(items, r);
+const famDe = (l, seed) => shuf(NIV[l].b.fam, rng(seed ^ 0x5bd1)).slice(0, NIV[l].fam);
+// charge le décor et les familles d'un niveau
+let pret = ''; const preparer = async (l, seed) => { const id = NIV[l].b.id; await Promise.all([chercher('fond-' + id), ...famDe(l, seed).map(famille)]); if (pret !== id) { fond = await image(IMG['fond-' + id]); pret = id; } lieu = LIEUX[id]; };
+const buildRoom = (l, seed) => { const d = NIV[l], r = rng(seed); items = []; hogs = []; all = []; pente = d.pente;
+  const fam = famDe(l, seed), base = d.tot / fam.reduce((s, n) => s + (GROS[n] ? .6 : 1), 0); d.hot = fam; let id = 0; for (const n of fam) { let q = Math.max(4, Math.round(base * (GROS[n] ? .6 : 1) + (r() - .5) * 3)); if (q === 7) q = 8; for (let i = 0; i < q; i++) items.push(objet(id++, n, i % cuit[n].length, r)); }
+  const who = shuf(pigs.map((_, i) => i), r).slice(0, d.np), spots = shuf(lieu.caches, r), tas = shuf(TAS, r).map(([x, y]) => [x + 420, y]), reste = shuf(items, r);
   const tire = t => { const i = reste.findIndex(t); return i < 0 ? null : reste.splice(i, 1)[0]; };
-  who.forEach((n, i) => { const h = i < 3 ? { x: tas[i][0], y: tas[i][1], k: 104, r: (r() - .5) * .5, t: ['Un des tas par terre respire doucement. Range, tu verras.', 'Sous un tas, ça ronfle.', 'Il s\'est fait ensevelir sous le bazar.'][i] } : { ...spots[i - 3], x: spots[i - 3].x + DX };
-    const o = { pig: 1, n0: n, img: pigCuit[n], x: h.x, y: h.y, a: h.r, s: h.k / 400, t: h.t, nuit: h.nuit, z: i < 3 ? h.y - 200 : -10, w: 0, gone: false, above: [] }; if (h.clip) o.clip = decale(h.clip); if (h.moins) { o.moins = decale(h.moins); o.moins.rect(-50, -50, 3000, 3000); } masque(o); o.clipd = !!h.clip; hogs.push(o); poser(o); });
-  for (const p of hogs.slice(0, 3)) for (let k = 0; k < 9; k++) { calcul(p); if (p.vis < .07) break; const o = tire(o => k > 3 || !K[o.f][3]); if (!o) break; const a = k * 2.4 + r(), q = k ? 34 : 0; mettre(o, p.x + Math.cos(a) * q, p.y + 22 + Math.sin(a) * q, p.y + 20 + k * 9); }
-  for (const [x, y, petit] of shuf(POSES, r)) { if (r() < .12) continue; const o = tire(o => (petit ? K[o.f][3] : o.f !== 'poele') && y - (o.img.height - M * 2) * K[o.f][1] * prof(y) > TOP + 14); if (o) mettre(o, x + DX + (r() - .5) * 10, y + (r() - .5) * 6, y, 1); }
-  for (const o of reste) { let b = null; for (let t = 0; t < 22; t++) { const x = 36 + r() * (W - 72), y = 850 + r() * (H - 866); if (!solLibre(x, y)) continue; let m = 1e9; for (const q of all) m = Math.min(m, Math.hypot(q.cx - x, (q.cy - y + 45) * 1.15)); m += r() * 26; if (!b || m > b.m) b = { m, x, y }; } if (b) mettre(o, b.x, b.y, b.y + (r() - .5) * 110); else mettre(o, 900, 1300, 1300); }
+  who.forEach((n, i) => { const h = i < d.tas ? { x: tas[i][0], y: tas[i][1], k: 104, r: (r() - .5) * .5, t: ['Un des tas par terre respire doucement. Range, tu verras.', 'Sous un tas, ça ronfle.', 'Il s\'est fait ensevelir sous le bazar.'][i] } : { ...spots[i - d.tas], x: spots[i - d.tas].x + lieu.dx };
+    const o = { pig: 1, n0: n, img: pigCuit[n], x: h.x, y: h.y, a: h.r, s: h.k / 400, t: h.t, nuit: h.nuit, z: i < d.tas ? h.y - 200 : -10, w: 0, gone: false, above: [] }; if (h.clip) o.clip = decale(h.clip); if (h.moins) { o.moins = decale(h.moins); o.moins.rect(-50, -50, 3000, 3000); } masque(o); o.clipd = !!h.clip; hogs.push(o); poser(o); });
+  for (const p of hogs.slice(0, d.tas)) for (let k = 0; k < 9; k++) { calcul(p); if (p.vis < .07) break; const o = tire(o => k > 3 || !K[o.f][3]); if (!o) break; const a = k * 2.4 + r(), q = k ? 34 : 0; mettre(o, p.x + Math.cos(a) * q, p.y + 22 + Math.sin(a) * q, p.y + 20 + k * 9); }
+  for (const [x, y, petit] of shuf(lieu.poses, r)) { if (r() < .12) continue; const o = tire(o => (petit ? K[o.f][3] : o.f !== 'poele') && y - (o.img.height - M * 2) * K[o.f][1] * prof(y) > TOP + 14); if (o) mettre(o, x + lieu.dx + (r() - .5) * 10, y + (r() - .5) * 6, y, 1); }
+  for (const o of reste) { let b = null; for (let t = 0; t < 22; t++) { const x = 36 + r() * (W - 72), y = lieu.y0 + r() * (H - 16 - lieu.y0); if (!solLibre(x, y)) continue; let m = 1e9; for (const q of all) m = Math.min(m, Math.hypot(q.cx - x, (q.cy - y + 45) * 1.15)); m += r() * 26; if (!b || m > b.m) b = { m, x, y }; } if (b) mettre(o, b.x, b.y, b.y + (r() - .5) * 110); else mettre(o, 900, 1300, 1300); }
   collect(); wake(); };
 const collect = () => { all = all.filter(o => !o.gone); topZ = Math.max(H, ...all.map(o => o.z)); all.forEach(calcul); tout = true; };
 const autour = o => { all = all.filter(b => b !== o); for (const b of all) if (b.z < o.z && croise(o, b)) calcul(b); };
@@ -114,7 +131,7 @@ const autour = o => { all = all.filter(b => b !== o); for (const b of all) if (b
 /* ================= vue ================= */
 const cv = $('c'), cx = cv.getContext('2d', { alpha: false }); let vw = 0, vh = 0, dpr = 1, S = 1, ox = 0, oy = 0, zoom = 1, px = 0, py = 0, goal = null, mode = 'home', sale = 1;
 const wake = () => { sale = 1; };
-const ui = () => mode === 'home' ? 130 : Math.round($('tray').getBoundingClientRect().bottom) + 10 || 232, bas = () => mode === 'home' ? 140 : 0;
+const ui = () => Math.round($('tray').getBoundingClientRect().bottom) + 10 || 232, bas = () => 0;
 let haut = 232;
 const fit = () => { haut = ui(); S = (vh - haut - bas()) / (H - TOP); ox = (vw - W * S) / 2; oy = vh - bas() - H * S; [px, py] = bornes(zoom, px, py); tout = true; wake(); };
 // limites du déplacement : à la vue normale, uniquement de gauche à droite ; en zoom, tout objet peut être ramené sous les bacs
@@ -149,16 +166,17 @@ let elan = 0, pas = 1, avant = 0;
 const loop = t => { requestAnimationFrame(loop); const ms = Math.min(50, t - avant || 16.7); avant = t; pas = ms / 16.7;
   if (elan && !goal && !ptr.size) { px -= elan * ms / zoom; elan *= Math.pow(.945, pas); if (Math.abs(elan) < .02) elan = 0; const a = px; lim(); if (a !== px) elan = 0; sale = 1; }
   if (goal) { const e = calm ? 1 : 1 - Math.pow(.84, pas); zoom += (goal.z - zoom) * e; px += (goal.x - px) * e; py += (goal.y - py) * e; if (Math.abs(goal.z - zoom) < .004 && Math.abs(goal.x - px) < .5 && Math.abs(goal.y - py) < .5) { zoom = goal.z; px = goal.x; py = goal.y; goal = null; } lim(); sale = 1; }
-  if (sale) { sale = 0; if (draw()) sale = 1; } };
+  if (sale && mode !== 'home' && fond) { sale = 0; if (draw()) sale = 1; } };
 const hitAt = (x, y) => { const [a, b] = monde(x, y).map(v => v / Q | 0); for (let i = all.length - 1; i >= 0; i--) { const o = all[i], u = a - o.mx, v = b - o.my; if (u >= 0 && v >= 0 && u < o.mw && v < o.mh && o.m[v * o.mw + u]) return o; } return null; };
 
 /* ================= partie ================= */
-const KEY = 'cache-cochon-8'; let st = { l: 0, stars: [0, 0, 0], al: [], mute: false, run: {} }, run = null;
+const KEY = 'cache-cochon-9'; let st = { l: 0, stars: {}, al: [], mute: false, run: {} }, run = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { } };
 const slotsN = () => 5 + (run.pigs.length >= 1) + (run.pigs.length >= 3), boxesN = () => 2 + (run.pigs.length >= 2), juste = n => n === 0 || (n >= 4 && n !== 7); // un reste divisible en bacs de 4, 5 et 6
 let idle = 0;
 const byId = id => items.find(i => i.id === id), drop = o => { o.gone = true; salir(o); autour(o); };
-const load = l => { st.l = l; let s = st.run[l]; if (!s) s = st.run[l] = { seed: 1 + (Math.random() * 2e9 | 0), got: [], tray: [], ord: [], last: [], pigs: [], back: 0, fl: {} }; run = s; buildRoom(l, s.seed);
+const partie = l => st.run[l] ||= { seed: 1 + (Math.random() * 2e9 | 0), got: [], tray: [], ord: [], last: [], pigs: [], back: 0, fl: {} };
+const load = l => { st.l = l; const s = partie(l); run = s; serie = 0; buildRoom(l, s.seed);
   for (const i of items) if (s.got.includes(i.id) || s.tray.includes(i.id) || s.fl[i.id]) drop(i); for (const h of hogs) if (s.pigs.includes(h.n0)) drop(h); for (const id in s.fl) if (!s.got.includes(+id) && !s.tray.includes(+id)) toFloor(byId(+id), s.fl[id]);
   s.ord = s.ord.filter(o => o.n < o.m); collect(); fill(); zoom = 1; px = py = 0; hud(); save(); };
 const toFloor = (i, [x, y]) => { i.gone = false; mettre(i, x, y, ++topZ); };
@@ -168,16 +186,23 @@ const dessus = i => { const s = new Set(), go = o => { for (const a of o.above) 
 const gene = (set, f) => { const n = {}; for (const a of set) if (a.f !== f && !a.pig) n[a.f] = (n[a.f] || 0) + 1; let c = 0; for (const t in n) c += Math.max(0, n[t] - run.ord.filter(o => o.t === t).reduce((s, o) => s + o.m - o.n, 0)); return c; };
 const cost = (f, m = 4) => { const need = m - run.tray.filter(id => byId(id).f === f).length, S = new Set(), pool = new Map(items.filter(i => !i.gone && i.f === f).map(i => [i, dessus(i)])); for (let k = 0; k < need && pool.size; k++) { let b = null, bn = 1e9; for (const [i, d] of pool) { if (S.has(i)) { b = i; break; } const n = gene(new Set([...S, ...d]), f) + d.size * .01; if (n < bn) { bn = n; b = i; } } S.add(b); pool.get(b).forEach(a => S.add(a)); pool.delete(b); } return gene(S, f); };
 const libre = f => items.filter(i => i.f === f && !run.got.includes(i.id)).length - run.ord.filter(o => o.t === f && o.n < o.m).reduce((a, o) => a + o.m - o.n, 0);
-const nextBox = () => { const act = run.ord.map(o => o.t); let c = rooms[st.l].hot.filter(f => items.filter(i => i.f === f && !run.got.includes(i.id)).length - run.ord.filter(o => o.t === f && o.n < o.m).reduce((a, o) => a + o.m - o.n, 0) >= 4); if (!c.length) return null; const pref = (a, t) => { const b = a.filter(t); return b.length ? b : a; };
+const nextBox = () => { const act = run.ord.map(o => o.t); let c = NIV[st.l].hot.filter(f => items.filter(i => i.f === f && !run.got.includes(i.id)).length - run.ord.filter(o => o.t === f && o.n < o.m).reduce((a, o) => a + o.m - o.n, 0) >= 4); if (!c.length) return null; const pref = (a, t) => { const b = a.filter(t); return b.length ? b : a; };
   const w = new Map(c.map(f => [f, cost(f)])), room4 = slotsN() - run.tray.length; if (run.tray.length >= 2) { const n = f => w.get(f) * 1.5 - run.tray.filter(id => byId(id).f === f).length + (act.includes(f) ? 1 : 0), m = Math.min(...c.map(n)); return c.filter(f => n(f) === m)[0]; } c = pref(c, f => w.get(f) <= Math.max(0, Math.min(2, room4 - 2))); if (Math.min(...c.map(f => w.get(f))) > Math.max(0, room4 - 2)) { const m = Math.min(...c.map(f => w.get(f))); c = c.filter(f => w.get(f) === m); } c = pref(c, f => !act.includes(f)); if (run.tray.length >= 3) c = pref(c, f => run.tray.some(id => byId(id).f === f)); else c = pref(c, f => !run.last.includes(f)); return c[Math.random() * c.length | 0]; };
 let sauts = []; // objets qui passent du plateau à un nouveau bac
 const fill = () => { while (run.ord.length < boxesN()) { const f = nextBox(); if (!f) break; const L = libre(f), ch0 = [4, 5, 5, 5, 6].filter(m => L >= m && juste(L - m)), vide = run.tray.length < 2, pl = slotsN() - run.tray.length - (vide ? 1 : 2), ok = ch0.filter(m => cost(f, m) <= Math.max(0, pl)), facile = vide && ok.some(m => m > 4) ? ok.filter(m => m > 4) : ok, ch = facile.length ? facile : [Math.min(...ch0)]; run.ord.push({ p: [0, 1, 2].find(p => !run.ord.some(o => o.p === p)), t: f, n: 0, m: run.tray.length >= 2 ? Math.min(...ch) : ch[Math.random() * ch.length | 0] }); run.last = [...run.last, f].slice(-3); const o = run.ord.at(-1); for (const id of [...run.tray]) if (o.n < o.m && byId(id).f === f) { sauts.push([id, $('tray').children[run.tray.indexOf(id)]?.getBoundingClientRect(), o]); run.tray.splice(run.tray.indexOf(id), 1); run.got.push(id); if (++o.n === o.m) later(); } } };
 let lt = 0; const later = () => { clearTimeout(lt); lt = setTimeout(() => { run.ord = run.ord.filter(o => o.n < o.m); fill(); hud(); save(); check(); }, calm ? 200 : 1500); };
-const check = () => { if (run.ord.length || run.got.length < items.length) return; const left = rooms[st.l].np - run.pigs.length; if (left) return say(left > 1 ? `Tout est rangé ! Il reste ${left} cochons à débusquer.` : 'Tout est rangé ! Il reste un seul cochon.', 6000); setTimeout(win, 900); };
-const win = () => { if (mode !== 'game') return; const s = Math.max(1, 3 - run.back), ps = [...run.pigs]; st.stars[st.l] = Math.max(st.stars[st.l], s); delete st.run[st.l]; save(); mode = 'win';
-  $('stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s ? 'on' : ''}"><path d="m12 2 3 7 7.500.6-5.700 5 1.800 7.400L12 18l-6.600 4 1.800-7.400-5.700-5L9 9z"/></svg>`).join(''); $('crowd').innerHTML = ps.map((n, i) => `<img alt="${pigs[n].n}" src="${pigIcon[n]}" style="animation-delay:${-i * .23}s">`).join(''); $('wtxt').textContent = `${items.length} objets rangés, ${ps.length} cochons retrouvés.`; $('go').textContent = st.l < 2 ? 'Bazar suivant' : 'Rejouer'; $('win').hidden = false; noise('oink'); };
+const check = () => { if (run.ord.length || run.got.length < items.length) return; const left = NIV[st.l].np - run.pigs.length; if (left) return say(left > 1 ? `Tout est rangé ! Il reste ${left} cochons à débusquer.` : 'Tout est rangé ! Il reste un seul cochon.', 6000); setTimeout(win, 900); };
+const win = () => { if (mode !== 'game') return; const s = Math.max(1, 3 - run.back), ps = [...run.pigs]; st.stars[st.l] = Math.max(st.stars[st.l] || 0, s); delete st.run[st.l]; save(); mode = 'win';
+  $('stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < s ? 'on' : ''}"><path d="m12 2 3 7 7.500.6-5.700 5 1.800 7.400L12 18l-6.600 4 1.800-7.400-5.700-5L9 9z"/></svg>`).join(''); $('crowd').innerHTML = ps.map((n, i) => `<img alt="${pigs[n].n}" src="${pigIcon[n]}" style="animation-delay:${-i * .23}s">`).join(''); $('wtxt').textContent = `${items.length} objets rangés, ${ps.length} cochons retrouvés.`; $('go').textContent = st.l === NIV.length - 1 ? 'Voir le chemin' : NIV[st.l].k === PAR - 1 ? 'En route : ' + NIV[st.l + 1].b.n.toLowerCase() : 'Niveau suivant'; $('wtitre').textContent = NIV[st.l].k === PAR - 1 ? NIV[st.l].b.n + ', terminé !' : ['Tout est rangé !', 'Quel talent !', 'Impeccable !', 'Chapeau bas !'][st.l % 4]; $('win').hidden = false; noise('oink'); };
 
 const say = (m, ms = 4200) => { const s = $('say'); s.textContent = m; s.classList.remove('off'); clearTimeout(say.t); say.t = setTimeout(() => s.classList.add('off'), ms); };
+/* encouragements : une série de bons rangements, un beau coup d'œil, un cap franchi */
+let serie = 0, dernier = 0, muet = 0; const au = a => a[Math.random() * a.length | 0];
+const bravo = (t, fort) => { const n = performance.now(); if (n < muet && !fort) return; muet = n + 1500; const b = $('bravo'); b.textContent = t; b.style.rotate = (Math.random() * 10 - 5) + 'deg'; joue(b, 'on'); };
+const SERIES = { 4: 'Main chaude !', 7: 'Tu es en feu !', 11: 'Inarrêtable !', 16: 'Légendaire !', 24: 'Niveau maître cochon !' };
+const feliciter = (i, o, seul) => { const n = performance.now(), g = run.got.length, t = items.length; serie = n - dernier < 3500 ? serie + 1 : 1; dernier = n;
+  if (SERIES[serie]) return bravo(SERIES[serie], 1); if (g === Math.ceil(t / 2)) return bravo('Déjà la moitié !', 1); if (g === Math.ceil(t * .85)) return bravo('Dernière ligne droite !', 1);
+  if (o.n === o.m) return bravo(au(['Bac bouclé !', 'Impeccable !', 'Et hop, rangé !', 'Du beau travail !', 'Quelle efficacité !'])); if (seul) return bravo(au(['Bien vu !', 'Œil de lynx !', 'Rien ne t\'échappe !'])); };
 /* bacs : chaque commande garde son élément, pour pouvoir s'animer */
 let bacRun = null; const bacs = new Map();
 const compte = b => { const v = b.o.n - b.vol; b.el.querySelector('em').textContent = `${v}/${b.o.m}`; return v; };
@@ -191,8 +216,8 @@ const rendBacs = () => { const z = $('orders'); if (bacRun !== run || z.children
   for (const [o, b] of bacs) if (!run.ord.includes(o)) { bacs.delete(o); b.el.classList.add('part'); b.el.disabled = true; setTimeout(() => b.el.remove(), calm ? 0 : 420); }
   const l = z.children[2].querySelector('.lock'); if (boxesN() < 3) { if (!l) z.children[2].innerHTML = `<div class="box lock"><img alt="" src="${pigIcon[0]}"><span>2 cochons</span></div>`; } else if (l) { eclats(l); l.remove(); }
   for (const o of run.ord) if (!bacs.has(o)) { const b = creeBac(o); b.el.classList.add('arrive'); if (b.el.previousElementSibling) b.el.style.animationDelay = '.3s'; setTimeout(() => { b.el.classList.remove('arrive'); b.el.style.animationDelay = ''; }, 850); }
-  const s = sauts; sauts = []; s.forEach(([id, r, o], i) => { const t = byId(id), b = bacs.get(o); if (!b) return; b.el.querySelector('.dedans').textContent = ''; b.vol++; compte(b); setTimeout(() => { b.vol--; versBac(o, icon[t.f][t.v], r ? [r.x + r.width / 2, r.y + r.height / 2] : [vw / 2, haut]); }, calm ? 0 : 420 + i * 130); }); };
-const hud = () => { const d = rooms[st.l]; if (!$('pigs').children[0].src) $('pigs').children[0].src = pigIcon[0]; $('pigs').children[1].textContent = `${run.pigs.length} / ${d.np}`;
+  const s = sauts; sauts = []; if (s.length > 2) bravo('Ouf, ça libère !'); s.forEach(([id, r, o], i) => { const t = byId(id), b = bacs.get(o); if (!b) return; b.el.querySelector('.dedans').textContent = ''; b.vol++; compte(b); setTimeout(() => { b.vol--; versBac(o, icon[t.f][t.v], r ? [r.x + r.width / 2, r.y + r.height / 2] : [vw / 2, haut]); }, calm ? 0 : 420 + i * 130); }); };
+const hud = () => { const d = NIV[st.l]; if (!$('pigs').children[0].src) $('pigs').children[0].src = pigIcon[0]; $('pigs').children[1].textContent = `${run.pigs.length} / ${d.np}`;
   rendBacs();
   $('prog').firstElementChild.style.width = run.got.length / items.length * 100 + '%'; $('prog').ariaLabel = `${run.got.length} objets rangés sur ${items.length}`;
   const T = $('tray'); while (T.children.length < 7) T.append(document.createElement('div'));
@@ -205,11 +230,12 @@ const takeItem = i => {
   const o = run.ord.find(o => o.t === i.f && o.n < o.m), p = scr(i);
   if (!o && run.tray.length >= slotsN()) { i.w = 1; wake(1); noise('no'); $('tray').className = ''; void $('tray').offsetWidth; $('tray').className = 'full'; setTimeout(() => { $('full').hidden = false; }, 450); return; }
   drop(i); wake();
-  if (o) { o.n++; run.got.push(i.id); noise('tick'); hud(); versBac(o, icon[i.f][i.v], p); if (o.n === o.m) later(); }
-  else { run.tray.push(i.id); noise('tick'); hud(); fly(icon[i.f][i.v], p, $('tray').children[run.tray.length - 1]); const reste = slotsN() - run.tray.length; if (reste < 2) say(reste ? 'Plus qu\'une place dans le plateau !' : 'Plateau plein ! Prends seulement ce que les bacs demandent.'); }
+  const seul = o && items.filter(a => !a.gone && a.f === i.f && !a.above.length).length < 1;
+  if (o) { o.n++; run.got.push(i.id); feliciter(i, o, seul); noise('tick'); hud(); versBac(o, icon[i.f][i.v], p); if (o.n === o.m) later(); }
+  else { serie = 0; run.tray.push(i.id); noise('tick'); hud(); fly(icon[i.f][i.v], p, $('tray').children[run.tray.length - 1]); const reste = slotsN() - run.tray.length; if (reste < 2) say(reste ? 'Plus qu\'une place dans le plateau !' : 'Plateau plein ! Prends seulement ce que les bacs demandent.'); }
   save(); };
-const takePig = p => { const a = scr(p); drop(p); wake(); run.pigs.push(p.n0); if (!st.al.includes(p.n0)) st.al.push(p.n0); noise('oink'); navigator.vibrate?.(30); const c = run.pigs.length;
-  if (c === 2) fill(); hud(); fly(pigIcon[p.n0], a, $('pigs'), 1); say(`Groin ! C'est ${pigs[p.n0].n}. ` + (c === 1 || c === 3 ? 'Une place de plus dans le plateau !' : c === 2 ? 'Le troisième bac s\'ouvre !' : c === rooms[st.l].np ? 'Tous les cochons sont là !' : `Encore ${rooms[st.l].np - c} à trouver.`)); save(); if (c === rooms[st.l].np) check(); };
+const takePig = p => { const a = scr(p); bravo(p.vis < .55 ? 'Œil de lynx !' : au(['Bien vu !', 'Débusqué !', 'Quel flair !']), 1); drop(p); wake(); run.pigs.push(p.n0); if (!st.al.includes(p.n0)) st.al.push(p.n0); noise('oink'); navigator.vibrate?.(30); const c = run.pigs.length;
+  if (c === 2) fill(); hud(); fly(pigIcon[p.n0], a, $('pigs'), 1); say(`Groin ! C'est ${pigs[p.n0].n}. ` + (c === 1 || c === 3 ? 'Une place de plus dans le plateau !' : c === 2 ? 'Le troisième bac s\'ouvre !' : c === NIV[st.l].np ? 'Tous les cochons sont là !' : `Encore ${NIV[st.l].np - c} à trouver.`)); save(); if (c === NIV[st.l].np) check(); };
 const tap = (x, y) => { idle = performance.now(); if (y < haut) return; let h = hitAt(x, y); for (const r of [6, 12]) for (let a = 0; a < 8 && !h; a++) h = hitAt(x + Math.cos(a * .785) * r, y + Math.sin(a * .785) * r); if (h) h.pig ? takePig(h) : takeItem(h); };
 
 /* petit coup de pouce : après 30 s sans toucher, un objet utile frétille */
@@ -238,21 +264,31 @@ addEventListener('resize', size);
 /* ================= sons ================= */
 let ac; const noise = k => { if (st.mute) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const t = ac.currentTime;
   const tone = (type, f0, f1, a, d, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + a); o.frequency.exponentialRampToValueAtTime(f1, t + a + d); g.gain.setValueAtTime(.0001, t + a); g.gain.linearRampToValueAtTime(v, t + a + .02); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); o.connect(g); if (type === 'sawtooth') { const l = ac.createOscillator(), lg = ac.createGain(), bf = ac.createBiquadFilter(); l.frequency.value = 38; lg.gain.value = 60; l.connect(lg); lg.connect(o.frequency); l.start(t + a); l.stop(t + a + d); bf.type = 'bandpass'; bf.frequency.value = 750; bf.Q.value = 1.5; g.connect(bf); bf.connect(ac.destination); } else g.connect(ac.destination); o.start(t + a); o.stop(t + a + d); };
-  if (k === 'oink') { tone('sawtooth', 170, 320, 0, .16, .7); tone('sawtooth', 210, 130, .2, .26, .8); [660, 880, 1320].forEach((f, i) => tone('sine', f, f, .42 + i * .09, .22, .14)); } else if (k === 'box') [523, 659, 784].forEach((f, i) => tone('triangle', f, f, i * .08, .2, .16)); else if (k === 'pop') tone('sine', 480, 900, 0, .12, .2); else if (k === 'no') tone('square', 160, 110, 0, .15, .06); else if (k === 'slide') tone('triangle', 180, 320, 0, .18, .2); else if (k === 'turn') tone('sine', 260, 360, 0, .14, .08); else tone('sine', 420, 300, 0, .08, .12); } catch { } };
+  if (k === 'oink') { tone('sawtooth', 170, 320, 0, .16, .7); tone('sawtooth', 210, 130, .2, .26, .8); [660, 880, 1320].forEach((f, i) => tone('sine', f, f, .42 + i * .09, .22, .14)); } else if (k === 'box') [523, 659, 784].forEach((f, i) => tone('triangle', f, f, i * .08, .2, .16)); else if (k === 'pop') tone('sine', 480 * (1 + Math.min(serie, 14) * .06), 900 * (1 + Math.min(serie, 14) * .06), 0, .12, .2); else if (k === 'no') tone('square', 160, 110, 0, .15, .06); else if (k === 'slide') tone('triangle', 180, 320, 0, .18, .2); else if (k === 'turn') tone('sine', 260, 360, 0, .14, .08); else tone('sine', 420, 300, 0, .08, .12); } catch { } };
 
 /* ================= écrans ================= */
-const home = () => { mode = 'home'; zoom = 1; px = py = 0; goal = null; $('home').hidden = false; $('game').hidden = $('win').hidden = $('full').hidden = true; fit();
-  $('rooms').innerHTML = rooms.map((r, i) => `<button data-l="${i}" class="${i === st.l ? 'on' : ''}">${r.n}<small>${st.run[i]?.got.length || st.run[i]?.pigs.length ? 'En cours' : st.stars[i] ? st.stars[i] + ' étoile' + (st.stars[i] > 1 ? 's' : '') : 'Jouer'}</small></button>`).join(''); wake(1); };
-const play = l => { load(l); mode = 'game'; $('home').hidden = $('win').hidden = $('full').hidden = true; $('game').hidden = false; fit(); idle = performance.now(); wake(1); say(run.got.length ? 'Te revoilà ! Le bazar t\'attendait.' : 'Remplis les bacs. Glisse de gauche à droite pour voir toute la pièce.', 7000); };
-$('rooms').onclick = e => { const b = e.target.closest('button'); if (b) play(+b.dataset.l); };
-$('back').onclick = $('toHome').onclick = () => { if (!st.run[st.l]) load(st.l); home(); };
-$('go').onclick = () => play(Math.min(2, st.l + 1)); $('restart').onclick = () => { delete st.run[st.l]; play(st.l); };
-$('putback').onclick = () => { run.back++; const t = TAS; run.tray.forEach((id, n) => { const c = t[n % t.length], p = [c[0] + DX + (Math.random() - .5) * 90, c[1] + 60 + (Math.random() - .5) * 60]; run.fl[id] = p; toFloor(byId(id), p); }); run.tray = []; collect(); $('full').hidden = true; hud(); save(); wake(1); };
+const TOUT = /[?&]tout\b/.test(location.search), ouvert = l => TOUT || l === 0 || !!st.stars[l - 1];
+const CX = [50, 22, 42, 76, 62, 28], HS = 640, ny = k => HS - 78 - k * 92;
+const etoiles = n => [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}"><path d="m12 2 3 7 7.500.6-5.700 5 1.800 7.400L12 18l-6.600 4 1.800-7.400-5.700-5L9 9z"/></svg>`).join('');
+$('openAlbum').firstElementChild.src = $('charge').firstElementChild.src = pigIcon[0];
+const home = () => { mode = 'home'; zoom = 1; px = py = 0; goal = null; $('home').hidden = false; $('charge').hidden = $('game').hidden = $('win').hidden = $('full').hidden = true;
+  let ici = 0; while (ici < NIV.length - 1 && st.stars[ici]) ici++; $('total').textContent = Object.values(st.stars).reduce((a, b) => a + b, 0) + ' / ' + NIV.length * 3;
+  $('chemin').innerHTML = '<div class="fin">D\'autres lieux arrivent…</div>' + BIOMES.map((b, i) => { const pts = [[50, HS], ...CX.map((x, k) => [i % 2 ? 100 - x : x, ny(k)]), [50, 0]], d = pts.map(([x, y], n) => n ? `C${pts[n - 1][0]} ${(pts[n - 1][1] + y) / 2} ${x} ${(pts[n - 1][1] + y) / 2} ${x} ${y}` : `M${x} ${y}`).join('');
+    const l0 = i * PAR, eu = CX.reduce((s, _, k) => s + (st.stars[l0 + k] || 0), 0), ferme = !ouvert(l0);
+    return `<section class="biome${ferme ? ' ferme' : ''}" style="--c:${b.c};background-image:url(${IMG.carte[b.id]})"><svg viewBox="0 0 100 ${HS}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg><h2>${b.n}<small>${eu} / ${PAR * 3} étoiles</small></h2>` + CX.map((x, k) => { const l = l0 + k, o = ouvert(l), n = st.stars[l] || 0; return `<button data-l="${l}" class="pas${l === ici ? ' ici' : ''}${n ? ' fait' : ''}" style="left:${i % 2 ? 100 - x : x}%;top:${ny(k)}px" ${o ? '' : 'disabled'} aria-label="${NIV[l].n}${o ? '' : ', verrouillé'}">${l === ici ? `<img alt="" src="${pigIcon[0]}">` : ''}<b>${o ? l + 1 : '<svg viewBox="0 0 24 24" class="cad"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg>'}</b>${o ? `<span>${etoiles(n)}</span>` : ''}${st.run[l]?.got.length && !n ? '<i>En cours</i>' : ''}</button>`; }).join('') + '</section>'; }).reverse().join('');
+  $('chemin').querySelector('.ici')?.scrollIntoView({ block: 'center' }); };
+let attente = 0;
+const play = async l => { const n = ++attente, C = $('charge'); C.hidden = false; C.onclick = null; C.lastElementChild.textContent = 'On met le bazar…'; try { await preparer(l, partie(l).seed); } catch { if (n !== attente) return; C.lastElementChild.textContent = 'Pas de connexion. Touche l\'écran pour revenir au chemin.'; C.onclick = home; return; } if (n !== attente) return;
+  mode = 'game'; load(l); $('charge').hidden = $('home').hidden = $('win').hidden = $('full').hidden = true; $('game').hidden = false; fit(); idle = performance.now(); wake(1); say(run.got.length ? 'Te revoilà ! Le bazar t\'attendait.' : NIV[l].k === 0 ? `Bienvenue ! ${NIV[l].b.n} a besoin de toi.` : 'Remplis les bacs. Glisse de gauche à droite pour tout voir.', 5000); };
+$('chemin').onclick = e => { const b = e.target.closest('button'); if (b) play(+b.dataset.l); };
+$('back').onclick = $('toHome').onclick = home;
+$('go').onclick = () => st.l === NIV.length - 1 ? home() : play(st.l + 1); $('restart').onclick = () => { delete st.run[st.l]; play(st.l); };
+$('putback').onclick = () => { run.back++; const t = TAS; run.tray.forEach((id, n) => { const c = t[n % t.length], p = [c[0] + 420 + (Math.random() - .5) * 90, c[1] + 60 + (Math.random() - .5) * 60]; run.fl[id] = p; toFloor(byId(id), p); }); run.tray = []; collect(); $('full').hidden = true; hud(); save(); wake(1); };
 $('snd').onclick = () => { st.mute = !st.mute; save(); hud(); noise('oink'); };
 $('openAlbum').onclick = () => { $('grid').innerHTML = pigs.map((p, i) => { const on = st.al.includes(i); return `<div><img alt="" class="${on ? '' : 'shade'}" src="${pigIcon[i]}"><b>${on ? p.n : 'Pas encore trouvé'}</b><p>${on ? p.t : 'Il se cache encore.'}</p></div>`; }).join(''); $('album').hidden = false; };
 $('closeAlbum').onclick = () => $('album').hidden = true;
 
-const boot = d => { let s = d && d.v === 8 && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); if (!s) { const o = JSON.parse(localStorage.getItem('cache-cochon-7') || localStorage.getItem('cache-cochon-6') || localStorage.getItem('cache-cochon-5') || localStorage.getItem('cache-cochon-4') || localStorage.getItem('cache-cochon-3') || localStorage.getItem('cache-cochon-2') || localStorage.getItem('cache-cochon-1')); if (o) s = { al: o.al || [], mute: !!o.mute, ...(o.stars?.length === 3 && { stars: o.stars }) }; } } catch { } if (s) st = { ...st, ...s }; size(); load(st.l); if (d && d.v === 8 && d.on) play(st.l); else home(); requestAnimationFrame(loop); };
-window.claude?.hot?.snapshot?.(() => ({ v: 8, st, on: mode === 'game' }));
+const boot = d => { let s = d && d.v === 9 && d.st; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); if (!s) { const o = JSON.parse(localStorage.getItem('cache-cochon-8') || localStorage.getItem('cache-cochon-7') || localStorage.getItem('cache-cochon-6') || localStorage.getItem('cache-cochon-5') || localStorage.getItem('cache-cochon-4') || localStorage.getItem('cache-cochon-3') || localStorage.getItem('cache-cochon-2') || localStorage.getItem('cache-cochon-1')); if (o) s = { al: o.al || [], mute: !!o.mute }; } } catch { } if (s) st = { ...st, ...s }; size(); if (d && d.v === 9 && d.on) play(st.l); else home(); requestAnimationFrame(loop); };
+window.claude?.hot?.snapshot?.(() => ({ v: 9, st, on: mode === 'game' }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 })();

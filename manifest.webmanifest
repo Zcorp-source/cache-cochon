@@ -5,7 +5,7 @@
  "id": "./",
  "start_url": "./",
  "scope": "./",
- "description": "Range la cuisine et débusque les cochons cachés.",
+ "description": "Range les pièces et débusque les cochons cachés.",
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#ffc9a3",
