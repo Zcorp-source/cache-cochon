@@ -159,7 +159,13 @@ h1,h2,p{margin:0}h1,h2{font-weight:800;line-height:1.05;text-wrap:balance}
 <script src="images/lieux.js"></script><script src="images/carte.js"></script><script src="images/cochons.js"></script>
 <script src="jeu.js"></script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) { // cherche une nouvelle version à chaque retour dans le jeu, et recharge seulement sur la carte
+  const sw = navigator.serviceWorker, id = i => document.getElementById(i); let deja = !!sw.controller, neuf = false;
+  const recharge = () => { if (neuf && !document.hidden && !id('home').hidden && id('charge').hidden) { neuf = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { neuf = deja; deja = true; recharge(); });
+  for (const i of ['home', 'charge']) new MutationObserver(recharge).observe(id(i), { attributes: true, attributeFilter: ['hidden'] });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) { recharge(); r.update().catch(() => {}); } })).catch(() => {});
+}
 navigator.storage?.persist?.();
 document.addEventListener('gesturestart', e => e.preventDefault());
 </script>
